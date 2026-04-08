@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="薪水錶">
+<meta name="theme-color" content="#0a0a0a">
+<title>薪水錶</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0ede8;
+    --muted: rgba(240,237,232,0.45);
+    --hint: rgba(240,237,232,0.25);
+    --green: #00e5a0;
+    --green-dim: rgba(0,229,160,0.12);
+    --green-mid: rgba(0,229,160,0.35);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.12);
+    --blue: #4d9fff;
+    --blue-dim: rgba(77,159,255,0.12);
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    overscroll-behavior: none;
+  }
+
+  .app {
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    padding-top: calc(var(--safe-top) + 12px);
+    padding-bottom: calc(var(--safe-bottom) + 16px);
+    padding-left: 16px;
+    padding-right: 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ── Header ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .header-title {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+  .clock-display {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Live indicator ── */
+  .live-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .live-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: livepulse 1.6s ease-in-out infinite;
+  }
+  @keyframes livepulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.4; transform:scale(0.7); }
+  }
+  .live-label {
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    color: var(--green);
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+  }
+
+  /* ── Hero number ── */
+  .hero-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    padding: 24px 24px 20px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--green-mid), transparent);
+  }
+  .hero-label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 400;
+  }
+  .hero-amount {
+    font-family: var(--font-mono);
+    font-size: 52px;
+    font-weight: 300;
+    color: var(--text);
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .hero-amount .currency {
+    font-size: 20px;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-right: 2px;
+    vertical-align: top;
+    line-height: 2;
+  }
+  .hero-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-weight: 300;
+  }
+  .hero-sub span { color: var(--green); }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    margin-top: 16px;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--hint);
+    font-family: var(--font-mono);
+    margin-bottom: 6px;
+  }
+  .progress-pct { color: var(--muted); }
+  .progress-track {
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--green);
+    transition: width 1s linear;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: -2px;
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+
+  /* ── Metrics row ── */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 12px;
+  }
+  .metric-card .ml { font-size: 10px; color: var(--hint); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; font-weight: 400; }
+  .metric-card .mv { font-family: var(--font-mono); font-size: 18px; font-weight: 400; color: var(--text); line-height: 1; }
+  .metric-card .mu { font-size: 9px; color: var(--hint); font-family: var(--font-mono); margin-top: 3px; }
+
+  /* ── Chart card ── */
+  .chart-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 16px;
+    margin-bottom: 12px;
+  }
+  .chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .chart-title {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .chart-total {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--green);
+    font-weight: 400;
+  }
+  .chart-wrap { position: relative; width: 100%; height: 120px; }
+
+  /* ── Today vs month ── */
+  .split-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .info-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .info-card.accent-green { border-color: rgba(0,229,160,0.2); background: var(--green-dim); }
+  .info-card.accent-amber { border-color: rgba(245,166,35,0.2); background: var(--amber-dim); }
+  .ic-label { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .ic-val { font-family: var(--font-mono); font-size: 22px; font-weight: 400; color: var(--text); line-height: 1.1; }
+  .ic-val.green { color: var(--green); }
+  .ic-val.amber { color: var(--amber); }
+  .ic-sub { font-size: 10px; color: var(--hint); margin-top: 3px; font-family: var(--font-mono); }
+
+  /* ── Status bar ── */
+  .status-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .status-text { font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
+
+  /* ── Settings ── */
+  .settings-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+  .settings-toggle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    cursor: pointer;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 500;
+    user-select: none;
+  }
+  .toggle-arrow { font-size: 10px; color: var(--hint); transition: transform 0.2s; }
+  .toggle-arrow.open { transform: rotate(180deg); }
+  .settings-body { display: none; padding: 0 18px 18px; border-top: 0.5px solid var(--border); }
+  .settings-body.open { display: block; }
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+  .sg-group label { display: block; font-size: 10px; letter-spacing: 0.1em; color: var(--hint); text-transform: uppercase; margin-bottom: 6px; }
+  .sg-group input {
+    width: 100%;
+    background: var(--surface2);
+    border: 0.5px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .sg-group input:focus { border-color: var(--green); }
+  .save-btn {
+    width: 100%;
+    margin-top: 14px;
+    padding: 12px;
+    background: var(--green);
+    color: #0a0a0a;
+    border: none;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .save-btn:active { opacity: 0.7; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    font-size: 10px;
+    color: var(--hint);
+    font-family: var(--font-mono);
+    letter-spacing: 0.08em;
+    padding-bottom: 4px;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .hero-card { animation: fadeUp 0.5s ease both; }
+  .metrics-row { animation: fadeUp 0.5s 0.08s ease both; }
+  .chart-card { animation: fadeUp 0.5s 0.14s ease both; }
+  .split-row { animation: fadeUp 0.5s 0.20s ease both; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div class="header-title">薪水錶</div>
+    <div class="clock-display" id="clock">00:00:00</div>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero-card">
+    <div class="live-row">
+      <div class="live-dot" id="live-dot"></div>
+      <div class="live-label" id="live-label">即時</div>
+    </div>
+    <div class="hero-label">本月累積薪資</div>
+    <div class="hero-amount"><span class="currency">$</span><span id="monthly-total">0</span></div>
+    <div class="hero-sub">目標 <span id="goal-display">80,000</span> 元 &nbsp;·&nbsp; <span id="month-display">–</span></div>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="prog-start">09:00</span>
+        <span class="progress-pct" id="prog-pct">0%</span>
+        <span id="prog-end">18:00</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="day-bar" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="ml">時薪</div>
+      <div class="mv" id="hr-rate">–</div>
+      <div class="mu">元 / 時</div>
+    </div>
+    <div class="metric-card">
+      <div class="ml">分薪</div>
+      <div class="mv" id="min-rate">–</div>
+      <div class="mu">元 / 分</div>
+    </div>
+    <div class="metric-card">
+      <div class="ml">秒薪</div>
+      <div class="mv" id="sec-rate">–</div>
+      <div class="mu">元 / 秒</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-card">
+    <div class="chart-header">
+      <div class="chart-title">本月每日收入</div>
+      <div class="chart-total" id="chart-total-label">–</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="monthChart" role="img" aria-label="本月每日薪資長條圖"></canvas>
+    </div>
+  </div>
+
+  <!-- Today + Remaining -->
+  <div class="split-row">
+    <div class="info-card accent-green">
+      <div class="ic-label">今日已賺</div>
+      <div class="ic-val green" id="today-earned">0</div>
+      <div class="ic-sub">元</div>
+    </div>
+    <div class="info-card accent-amber">
+      <div class="ic-label">今日目標</div>
+      <div class="ic-val amber" id="day-goal">–</div>
+      <div class="ic-sub">元</div>
+    </div>
+  </div>
+
+  <!-- Status -->
+  <div class="status-row">
+    <div class="status-dot" id="status-dot" style="background:var(--hint)"></div>
+    <div class="status-text" id="status-text">–</div>
+  </div>
+
+  <!-- Settings -->
+  <div class="settings-card">
+    <div class="settings-toggle" id="settings-toggle">
+      <span>設定</span>
+      <span class="toggle-arrow" id="toggle-arrow">▼</span>
+    </div>
+    <div class="settings-body" id="settings-body">
+      <div class="settings-grid">
+        <div class="sg-group"><label>月薪（元）</label><input type="number" id="cfg-sal" value="80000" inputmode="numeric"></div>
+        <div class="sg-group"><label>週工時</label><input type="number" id="cfg-wh" value="40" inputmode="numeric"></div>
+        <div class="sg-group"><label>上班時間</label><input type="time" id="cfg-start" value="09:00"></div>
+        <div class="sg-group"><label>下班時間</label><input type="time" id="cfg-end" value="18:00"></div>
+      </div>
+      <button class="save-btn" onclick="saveSettings()">保存設定</button>
+    </div>
+  </div>
+
+  <div class="footer">iOS Safari → 分享 → 加入主畫面 即可安裝</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+// ── State ──
+let SAL = parseFloat(localStorage.getItem('sal') || '80000');
+let WH  = parseFloat(localStorage.getItem('wh')  || '40');
+let WSTART = localStorage.getItem('wstart') || '09:00';
+let WEND   = localStorage.getItem('wend')   || '18:00';
+let myChart = null;
+
+// ── Helpers ──
+function toMins(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+function fmt(n) { return Math.round(n).toLocaleString('zh-TW'); }
+function fmtDec(n, d) { return n.toFixed(d); }
+
+function workdayEarned(year, month, day, now) {
+  const d = new Date(year, month, day);
+  const wd = d.getDay();
+  if (wd === 0 || wd === 6) return 0;
+  const startM = toMins(WSTART), endM = toMins(WEND);
+  const hrRate = SAL / (WH * 4.33);
+  const dayMax = hrRate * (endM - startM) / 60;
+  const todayD = now.getDate();
+  if (day < todayD) return dayMax;
+  if (day > todayD) return 0;
+  const nowM = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  if (nowM <= startM) return 0;
+  if (nowM >= endM) return dayMax;
+  return hrRate * (nowM - startM) / 60;
+}
+
+// ── Chart ──
+function buildChart(year, month, now) {
+  const totalDays = new Date(year, month + 1, 0).getDate();
+  const labels = [], data = [], colors = [];
+  const today = now.getDate();
+  for (let d = 1; d <= totalDays; d++) {
+    labels.push(d);
+    const earned = workdayEarned(year, month, d, now);
+    data.push(Math.round(earned));
+    if (d < today) colors.push('rgba(0,229,160,0.5)');
+    else if (d === today) colors.push('#00e5a0');
+    else colors.push('rgba(255,255,255,0.06)');
+  }
+  if (myChart) myChart.destroy();
+  myChart = new Chart(document.getElementById('monthChart'), {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0, borderRadius: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: {
+        backgroundColor: '#1a1a1a', titleColor: '#f0ede8', bodyColor: '#f0ede8',
+        borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+        callbacks: { label: v => '$' + v.raw.toLocaleString('zh-TW') + ' 元' }
+      }},
+      scales: {
+        x: { ticks: { color: 'rgba(240,237,232,0.3)', font: { size: 9, family: 'DM Mono' }, maxTicksLimit: 10, autoSkip: true }, grid: { display: false }, border: { display: false } },
+        y: { ticks: { color: 'rgba(240,237,232,0.3)', font: { size: 9, family: 'DM Mono' }, callback: v => v > 0 ? Math.round(v) : '' }, grid: { color: 'rgba(255,255,255,0.04)' }, border: { display: false } }
+      }
+    }
+  });
+  return data;
+}
+
+// ── Main render ──
+function render() {
+  const now = new Date();
+  const y = now.getFullYear(), mo = now.getMonth(), day = now.getDate();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = h + ':' + m + ':' + s;
+
+  const startM = toMins(WSTART), endM = toMins(WEND);
+  const hrRate = SAL / (WH * 4.33);
+  const dayHrs = (endM - startM) / 60;
+  const dayMax = hrRate * dayHrs;
+  const nowM = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+
+  // Rates
+  document.getElementById('hr-rate').textContent = fmtDec(hrRate, 0);
+  document.getElementById('min-rate').textContent = fmtDec(hrRate / 60, 1);
+  document.getElementById('sec-rate').textContent = fmtDec(hrRate / 3600, 3);
+  document.getElementById('day-goal').textContent = fmt(dayMax);
+  document.getElementById('goal-display').textContent = fmt(SAL);
+
+  // Month label
+  const monthNames = ['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+  document.getElementById('month-display').textContent = y + ' 年 ' + monthNames[mo];
+
+  // Chart + monthly total
+  const data = buildChart(y, mo, now);
+  const monthTotal = data.reduce((a, b) => a + b, 0);
+  document.getElementById('monthly-total').textContent = fmt(monthTotal);
+  document.getElementById('chart-total-label').textContent = '$' + fmt(monthTotal);
+
+  // Today
+  const todayEarned = workdayEarned(y, mo, day, now);
+  document.getElementById('today-earned').textContent = fmt(todayEarned);
+
+  // Progress
+  let pct = 0;
+  if (nowM >= startM && nowM <= endM) pct = ((nowM - startM) / (endM - startM)) * 100;
+  else if (nowM > endM) pct = 100;
+  document.getElementById('day-bar').style.width = Math.min(100, pct).toFixed(2) + '%';
+  document.getElementById('prog-pct').textContent = pct.toFixed(1) + '%';
+  document.getElementById('prog-start').textContent = WSTART;
+  document.getElementById('prog-end').textContent = WEND;
+
+  // Status
+  const dot = document.getElementById('status-dot');
+  const txt = document.getElementById('status-text');
+  const liveDot = document.getElementById('live-dot');
+  const liveLabel = document.getElementById('live-label');
+  if (nowM >= startM && nowM <= endM) {
+    dot.style.background = 'var(--green)';
+    txt.textContent = '工作中 — 薪水累積中';
+    liveDot.style.animationPlayState = 'running';
+    liveLabel.textContent = '即時';
+  } else if (nowM < startM) {
+    dot.style.background = 'var(--amber)';
+    const mins = Math.round(startM - nowM);
+    txt.textContent = '距離上班還有 ' + mins + ' 分鐘';
+    liveDot.style.animationPlayState = 'paused';
+    liveDot.style.opacity = '0.4';
+    liveLabel.textContent = '等待中';
+  } else {
+    dot.style.background = 'var(--blue)';
+    txt.textContent = '今天下班了，辛苦了！';
+    liveDot.style.animationPlayState = 'paused';
+    liveDot.style.opacity = '0.4';
+    liveLabel.textContent = '已結算';
+  }
+}
+
+// ── Settings ──
+document.getElementById('cfg-sal').value   = SAL;
+document.getElementById('cfg-wh').value    = WH;
+document.getElementById('cfg-start').value = WSTART;
+document.getElementById('cfg-end').value   = WEND;
+
+document.getElementById('settings-toggle').addEventListener('click', () => {
+  const body  = document.getElementById('settings-body');
+  const arrow = document.getElementById('toggle-arrow');
+  const open  = body.classList.toggle('open');
+  arrow.classList.toggle('open', open);
+});
+
+function saveSettings() {
+  SAL    = parseFloat(document.getElementById('cfg-sal').value)   || 80000;
+  WH     = parseFloat(document.getElementById('cfg-wh').value)    || 40;
+  WSTART = document.getElementById('cfg-start').value;
+  WEND   = document.getElementById('cfg-end').value;
+  localStorage.setItem('sal',    SAL);
+  localStorage.setItem('wh',     WH);
+  localStorage.setItem('wstart', WSTART);
+  localStorage.setItem('wend',   WEND);
+  render();
+}
+
+// ── Service Worker ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+
+// ── Init ──
+render();
+setInterval(render, 1000);
+</script>
+</body>
+</html>
